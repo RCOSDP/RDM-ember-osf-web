@@ -1,6 +1,8 @@
 import { click as untrackedClick, currentURL, fillIn, visit } from '@ember/test-helpers';
+import { Request } from 'ember-cli-mirage';
 import setupMirage from 'ember-cli-mirage/test-support/setup-mirage';
 import config from 'ember-get-config';
+import { t } from 'ember-intl/test-support';
 import { percySnapshot } from 'ember-percy';
 import { selectChoose, selectSearch } from 'ember-power-select/test-support';
 import { module, skip, test } from 'qunit';
@@ -212,6 +214,13 @@ module('Acceptance | dashboard', hooks => {
             'contributor',
             { node: nodeThree, users: currentUser, index: 0, permission: Permission.Admin, bibliographic: true },
         );
+        let requestedFields: string[] = [];
+        server.pretender.handledRequest = (_: string, url: string, request: Request) => {
+            if (url.includes('/sparse/users/')) {
+                requestedFields = request.queryParams['fields[sparse-nodes]'].split(',');
+            }
+        };
+
         await visit('/dashboard');
         assert.dom('img[alt*="Missing translation"]').doesNotExist();
 
@@ -226,6 +235,30 @@ module('Acceptance | dashboard', hooks => {
         assert.dom(projectNotices[0]).includesText('Used more than 80%', 'Correct quota notice shown');
         assert.dom(projectNotices[1]).includesText('Surpassed max quota', 'Correct quota notice shown');
         assert.dom(projectNotices[2]).hasText('', 'Correct quota notice shown');
+
+        assert.ok(requestedFields.includes('quota_rate'), 'quota_rate is requested');
+        assert.ok(requestedFields.includes('quota_threshold'), 'quota_threshold is requested');
+    });
+
+    test('quota notice when quota values are missing', async assert => {
+        const currentUser = server.create('user', 'loggedIn');
+        const node = server.create('node', { title: 'title1', creator: currentUser });
+        server.create(
+            'contributor',
+            { node, users: currentUser, index: 0, permission: Permission.Admin, bibliographic: true },
+        );
+        const captured: string[] = [];
+        // @ts-ignore
+        window.Raven = { captureException: (e: Error) => captured.push(e.message) };
+
+        try {
+            await visit('/dashboard');
+            assert.dom('.di-notice').hasText(t('dashboard.quota_unavailable').toString());
+            assert.deepEqual(captured, [`Quota is missing for node ${node.id}`], 'The missing quota is reported');
+        } finally {
+            // @ts-ignore
+            delete window.Raven;
+        }
     });
 
     test('sorting projects', async function(assert) {

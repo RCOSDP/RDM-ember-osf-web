@@ -191,6 +191,7 @@ dashboard:
     page_title: Home
     title: Dashboard
     create_new_project_button: 'Create new project'
+    quota_unavailable: Unavailable
     quicksearch:
         search: 'Search your projects'
         other_links: |-
