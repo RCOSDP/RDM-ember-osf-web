@@ -191,6 +191,7 @@ dashboard:
     page_title: ホーム
     title: ダッシュボード
     create_new_project_button: 新規プロジェクト作成
+    quota_unavailable: 取得できません
     quicksearch:
         search: プロジェクトを検索
         other_links: |-

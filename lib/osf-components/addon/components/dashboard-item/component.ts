@@ -3,18 +3,23 @@ import { computed } from '@ember/object';
 import { alias } from '@ember/object/computed';
 import { inject as service } from '@ember/service';
 import { htmlSafe } from '@ember/string';
+import Intl from 'ember-intl/services/intl';
 import moment from 'moment';
 
 import { layout } from 'ember-osf-web/decorators/component';
 import Contributor from 'ember-osf-web/models/contributor';
 import Node from 'ember-osf-web/models/node';
 import Analytics from 'ember-osf-web/services/analytics';
+import captureException from 'ember-osf-web/utils/capture-exception';
 import styles from './styles';
 import template from './template';
+
+const reportedNodes = new WeakSet<Node>();
 
 @layout(template, styles)
 export default class DashboardItem extends Component {
     @service analytics!: Analytics;
+    @service intl!: Intl;
 
     node?: Node;
 
@@ -29,6 +34,13 @@ export default class DashboardItem extends Component {
     @computed('node.{quotaThreshold,quotaRate}')
     get quotaNotice() {
         if (this.node) {
+            if (typeof this.node.quotaRate !== 'number' || typeof this.node.quotaThreshold !== 'number') {
+                if (!reportedNodes.has(this.node)) {
+                    reportedNodes.add(this.node);
+                    captureException(new Error(`Quota is missing for node ${this.node.id}`));
+                }
+                return this.intl.t('dashboard.quota_unavailable');
+            }
             if (this.node.quotaRate > 1) {
                 return htmlSafe('<b>Warning</b><div>Surpassed max quota</div>');
             }

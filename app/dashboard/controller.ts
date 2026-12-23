@@ -92,7 +92,8 @@ export default class Dashboard extends Controller {
             embed: ['parent', 'root', 'creator'],
             fields: {
                 users: 'full_name,given_name,middle_names,family_name',
-                'sparse-nodes': 'id,title,date_modified,bibliographic_contributors,parent,root,creator',
+                'sparse-nodes': 'id,title,date_modified,bibliographic_contributors,parent,root,creator,'
+                    + 'quota_rate,quota_threshold',
             },
             // eslint-disable-next-line ember/no-global-jquery
             filter: this.filter ? { title: $('<div>').text(this.filter).html() } : undefined,
